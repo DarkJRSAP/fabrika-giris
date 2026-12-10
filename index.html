@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Giriş - Çıkış</title>
+<style>
+  :root { --zemin:#f3f5f4; --yazi:#17211d; --soluk:#56625d; --giris:#0b6b43; --cikis:#a63a12; --cizgi:#cfd6d3; }
+  * { box-sizing:border-box; margin:0; }
+  [hidden] { display:none !important; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--zemin); color:var(--yazi); font-size:18px; line-height:1.4; }
+  main { max-width:480px; min-height:100vh; margin:0 auto; padding:20px 16px 28px; display:flex; flex-direction:column; gap:16px; }
+  header { display:flex; justify-content:space-between; gap:12px; color:var(--soluk); font-size:16px; }
+  header b { color:var(--yazi); }
+  section { flex:1; display:flex; flex-direction:column; gap:14px; }
+  h1 { font-size:28px; line-height:1.2; }
+  button, .dugme { font:inherit; font-weight:700; border:0; border-radius:14px; min-height:64px; padding:14px 18px; width:100%; cursor:pointer; color:#fff; background:var(--yazi); display:flex; align-items:center; justify-content:center; text-align:center; }
+  button:focus-visible, input:focus-visible, .dugme:focus-within { outline:4px solid #2f7de1; outline-offset:2px; }
+  button:disabled { opacity:.45; }
+  .giris { background:var(--giris); } .cikis { background:var(--cikis); }
+  .dev { flex:1; min-height:170px; font-size:40px; gap:18px; border-radius:22px; }
+  .dev svg { width:54px; height:54px; }
+  .geri { background:none; color:var(--yazi); border:2px solid var(--cizgi); min-height:54px; font-weight:600; }
+  .dugme input { position:absolute; opacity:0; width:1px; height:1px; }
+  label.alan { display:block; font-weight:600; }
+  label.alan input, #ara { font:inherit; font-size:21px; width:100%; margin-top:6px; padding:14px; border:2px solid var(--cizgi); border-radius:12px; background:#fff; color:var(--yazi); }
+  .hata { background:#fde9e2; color:#7c260a; border-radius:12px; padding:12px 14px; font-weight:600; }
+  .soluk { color:var(--soluk); font-size:15px; }
+  #liste { display:flex; flex-direction:column; gap:10px; }
+  .kisi { background:#fff; color:var(--yazi); border:2px solid var(--cizgi); justify-content:space-between; text-align:left; gap:12px; }
+  .kisi small { display:block; font-weight:400; color:var(--soluk); font-size:15px; }
+  .kisi time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .kisi[aria-pressed=true] { border-color:var(--cikis); background:#fdf1ec; box-shadow:inset 0 0 0 2px var(--cikis); }
+  .alt { position:sticky; bottom:0; background:var(--zemin); padding:10px 0; display:flex; flex-direction:column; gap:10px; margin-top:auto; }
+  .orta { justify-content:center; align-items:center; text-align:center; }
+  .halka { width:58px; height:58px; border:6px solid var(--cizgi); border-top-color:var(--yazi); border-radius:50%; animation:don 1s linear infinite; }
+  @keyframes don { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { .halka { animation-duration:4s; } }
+  #bitti { color:#fff; border-radius:22px; padding:24px; }
+  #bitti h1 { font-size:38px; } #bitti p { font-size:24px; } #bitti svg { width:90px; height:90px; }
+</style>
+</head>
+<body>
+<main>
+  <header><b id="firma"></b><span id="noktaAdi"></span></header>
+
+  <section id="bekle" class="orta" role="status"><div class="halka"></div><h1 id="bekleYazi">Konum kontrol ediliyor</h1><p class="soluk" id="bekleAlt">Telefon sorarsa konuma izin verin.</p></section>
+
+  <section id="engel" class="orta" hidden><h1 id="engelBaslik">Devam edilemiyor</h1><p id="engelYazi" role="alert"></p><button id="tekrar">Tekrar dene</button></section>
+
+  <section id="secim" hidden>
+    <button class="dev giris" id="btnGiris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h12M10 7l5 5-5 5M14 3h6v18h-6"/></svg>GİRİŞ</button>
+    <button class="dev cikis" id="btnCikis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12h12M16 7l5 5-5 5M10 3H4v18h6"/></svg>ÇIKIŞ</button>
+  </section>
+
+  <section id="kimlik" hidden>
+    <h1>Kimliğin ön yüzünü çekin</h1>
+    <p>Kimliği düz bir yere koyun. Yazılar net görünsün.</p>
+    <p class="hata" data-hata role="alert" hidden></p>
+    <label class="dugme giris">Kamerayı aç<input type="file" id="foto" accept="image/*" capture="environment"></label>
+    <button class="geri" data-geri>Geri</button>
+    <p class="soluk" id="aydinlatma"></p>
+  </section>
+
+  <section id="onay" hidden>
+    <h1 id="onayBaslik">Bilgiler doğru mu?</h1>
+    <label class="alan">Ad Soyad<input id="adSoyad" autocomplete="off" autocapitalize="characters" maxlength="60"></label>
+    <label class="alan">Kimlik No<input id="kimlikNo" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
+    <p class="hata" data-hata role="alert" hidden></p>
+    <div class="alt"><button class="giris" id="girisOnay">GİRİŞ YAP</button><button class="geri" id="yenidenCek">Yeniden çek</button></div>
+  </section>
+
+  <section id="cikis" hidden>
+    <h1>Adınızı seçin</h1>
+    <input id="ara" type="search" placeholder="Ad ara" aria-label="Ad ara" autocomplete="off" hidden>
+    <div id="liste"></div>
+    <p id="listeBos" hidden>Açık giriş kaydı yok. Güvenliğe haber verin.</p>
+    <div class="alt"><p class="hata" data-hata role="alert" hidden></p><button class="cikis" id="cikisOnay" disabled>ÇIKIŞ YAP</button><button class="geri" data-geri>Geri</button></div>
+  </section>
+
+  <section id="bitti" class="orta" role="status" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg>
+    <h1 id="bittiBaslik"></h1><p id="bittiYazi"></p><p>Sayfayı kapatabilirsiniz.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var EKRANLAR = ['bekle', 'engel', 'secim', 'kimlik', 'onay', 'cikis', 'bitti'];
+  var SUNUCU = 'https://script.google.com/macros/s/AKfycbwYlK7Air28l570IrDVDFupwtemcOONyn6yTAqlzKXRjmKJD8OE52GIrxTPR4OHmxvv6w/exec';
+  var NOKTA = new URLSearchParams(location.search).get('nokta') || '';
+  var oturum = null, secili = null, kisiler = [];
+
+  // Aynı telefondan yapılan girişi çıkış listesinde en üste almak için. Tarayıcı izin vermezse liste yine çalışır.
+  var cihaz = '';
+  try {
+    cihaz = localStorage.getItem('cihaz') || '';
+    if (!cihaz) {
+      cihaz = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      localStorage.setItem('cihaz', cihaz);
+    }
+  } catch (e) { cihaz = ''; }
+
+  function goster(id) {
+    EKRANLAR.forEach(function (e) { $(e).hidden = e !== id; });
+    hata('');
+    window.scrollTo(0, 0);
+  }
+  function bekle(yazi, alt) { $('bekleYazi').textContent = yazi; $('bekleAlt').textContent = alt || ''; goster('bekle'); }
+  function engel(yazi, baslik) { $('engelBaslik').textContent = baslik || 'Devam edilemiyor'; $('engelYazi').textContent = yazi; goster('engel'); }
+  function hata(yazi) {
+    document.querySelectorAll('[data-hata]').forEach(function (p) { p.textContent = yazi; p.hidden = !yazi; });
+  }
+
+  /** Sunucu çağrısı. Oturum süresi dolduysa konum yeniden istenir. */
+  function cagir(fn, args, tamam, donus) {
+    var kes = new AbortController(), sure = setTimeout(function () { kes.abort(); }, 60000);
+    // Çerez gönderilmez: telefonda birden çok Google hesabı açıksa Google isteği yanlış hesaba yönlendiriyor.
+    fetch(SUNUCU, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: fn, args: args }), signal: kes.signal })
+      .then(function (y) { return y.json(); })
+      .then(function (y) { return y.hata ? { hata: y.hata } : { veri: y.veri }; }, function () { return { hata: '' }; })
+      .then(function (y) {
+        clearTimeout(sure);
+        if ('hata' in y) {
+          var yazi = y.hata && y.hata.length < 80 ? y.hata : 'Bağlantı kurulamadı. Tekrar deneyin.';
+          if (donus) { goster(donus); hata(yazi); } else engel(yazi);
+        } else if (y.veri && y.veri.sureDoldu) engel('Süre doldu. Konumunuz yeniden kontrol edilecek.');
+        else tamam(y.veri);
+      });
+  }
+
+  function basla() {
+    bekle('Konum kontrol ediliyor', 'Telefon sorarsa konuma izin verin.');
+    if (!navigator.geolocation) return engel('Bu telefon konum paylaşamıyor. Güvenliğe haber verin.');
+    navigator.geolocation.getCurrentPosition(function (p) {
+      cagir('konumKontrol', [NOKTA, { lat: p.coords.latitude, lng: p.coords.longitude, hassasiyet: p.coords.accuracy }], function (r) {
+        if (!r.ok) return engel(r.mesaj);
+        oturum = r.oturum;
+        $('firma').textContent = r.firma; $('aydinlatma').textContent = r.aydinlatma;
+        $('noktaAdi').textContent = r.nokta;
+        goster('secim');
+      });
+    }, function (e) {
+      if (e.code === 1) engel('Telefon ayarlarından tarayıcıya konum izni verin, sonra QR kodu yeniden okutun.', 'Konum izni gerekli');
+      else engel('Telefonun konumunu (GPS) açın ve tekrar deneyin.', 'Konum bulunamadı');
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+
+  function kucult(dosya, tamam) {
+    var url = URL.createObjectURL(dosya), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      tamam(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); goster('kimlik'); hata('Fotoğraf açılamadı, tekrar çekin.'); };
+    img.src = url;
+  }
+
+  $('foto').addEventListener('change', function () {
+    var d = this.files[0];
+    this.value = '';
+    if (!d) return;
+    bekle('Kimlik okunuyor', 'Birkaç saniye sürer.');
+    kucult(d, function (b64) {
+      cagir('kimlikTara', [oturum, b64], function (r) {
+        $('adSoyad').value = r.adSoyad; $('kimlikNo').value = r.kimlikNo;
+        $('onayBaslik').textContent = r.adSoyad && r.kimlikNo ? 'Bilgiler doğru mu?' : 'Eksik bilgiyi yazın';
+        goster('onay');
+      }, 'kimlik');
+    });
+  });
+
+  $('girisOnay').addEventListener('click', function () {
+    bekle('Giriş kaydediliyor');
+    cagir('girisYap', [oturum, $('adSoyad').value, $('kimlikNo').value, cihaz], function (r) {
+      if (!r.ok) { goster('onay'); return hata(r.mesaj); }
+      bitti('Giriş yapıldı', r, 'var(--giris)');
+    }, 'onay');
+  });
+
+  function cikisAc() {
+    bekle('Liste açılıyor');
+    cagir('cikisListesi', [oturum, cihaz], function (r) {
+      kisiler = r.liste; secili = null;
+      $('ara').value = ''; $('ara').hidden = kisiler.length < 7;
+      $('listeBos').hidden = kisiler.length > 0;
+      if (kisiler.length && kisiler[0].benim) secili = kisiler[0].girisNo;
+      listele(); goster('cikis');
+    });
+  }
+
+  function listele() {
+    var q = $('ara').value.trim().toLocaleUpperCase('tr');
+    $('liste').textContent = '';
+    kisiler.filter(function (k) { return k.ad.indexOf(q) >= 0; }).forEach(function (k) {
+      var b = document.createElement('button'), sol = document.createElement('span'), alt = document.createElement('small'), t = document.createElement('time');
+      b.className = 'kisi'; b.type = 'button';
+      b.setAttribute('aria-pressed', String(k.girisNo === secili));
+      sol.textContent = k.ad;
+      alt.textContent = k.benim ? 'Bu telefondan giriş yapıldı' : 'Kimlik no sonu ' + k.son2;
+      sol.appendChild(alt); t.textContent = k.saat;
+      b.appendChild(sol); b.appendChild(t);
+      b.onclick = function () { secili = k.girisNo; listele(); };
+      $('liste').appendChild(b);
+    });
+    $('cikisOnay').disabled = !secili;
+  }
+  // Aramada gizlenen bir seçim yanlışlıkla onaylanmasın.
+  $('ara').addEventListener('input', function () { secili = null; listele(); });
+
+  $('cikisOnay').addEventListener('click', function () {
+    bekle('Çıkış kaydediliyor');
+    cagir('cikisYap', [oturum, secili], function (r) {
+      if (!r.ok) { goster('cikis'); return hata(r.mesaj); }
+      bitti('Çıkış yapıldı', r, 'var(--cikis)');
+    }, 'cikis');
+  });
+
+  function bitti(baslik, r, renk) {
+    $('bittiBaslik').textContent = baslik;
+    $('bittiYazi').textContent = r.adSoyad + ', ' + r.saat;
+    $('bitti').style.background = renk;
+    goster('bitti');
+  }
+
+  $('btnGiris').onclick = function () { goster('kimlik'); };
+  $('btnCikis').onclick = cikisAc;
+  $('yenidenCek').onclick = function () { goster('kimlik'); };
+  $('tekrar').onclick = basla;
+  document.querySelectorAll('[data-geri]').forEach(function (b) { b.onclick = function () { goster('secim'); }; });
+  basla();
+})();
+</script>
+</body>
+</html>
