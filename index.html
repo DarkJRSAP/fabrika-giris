@@ -77,7 +77,23 @@
     <input id="ara" type="search" placeholder="Ad ara" aria-label="Ad ara" autocomplete="off" hidden>
     <div id="liste"></div>
     <p id="listeBos" hidden>Açık giriş kaydı yok. Güvenliğe haber verin.</p>
-    <div class="alt"><p class="hata" data-hata role="alert" hidden></p><button class="cikis" id="cikisOnay" disabled>ÇIKIŞ YAP</button><button class="geri" data-geri>Geri</button></div>
+    <div class="alt"><p class="hata" data-hata role="alert" hidden></p><button class="cikis" id="cikisSec" disabled>DEVAM</button><button class="geri" data-geri>Geri</button></div>
+  </section>
+
+  <section id="cikisKimlik" hidden>
+    <h1>Kimliğinizi okutun</h1>
+    <p><b data-kisi></b> için çıkış yapılacak. Kimliğin ön yüzünü çekin.</p>
+    <p class="hata" data-hata role="alert" hidden></p>
+    <label class="dugme cikis">Kamerayı aç<input type="file" id="cikisFoto" accept="image/*" capture="environment"></label>
+    <button class="geri" data-liste>Başka kişi seç</button>
+  </section>
+
+  <section id="cikisElle" hidden>
+    <h1>Kimlik numaranızı yazın</h1>
+    <p>Kimlik okunamadı. <b data-kisi></b> için kimlik numarasını girin.</p>
+    <label class="alan">Kimlik No<input id="cikisNo" autocomplete="off" autocapitalize="characters" maxlength="20"></label>
+    <p class="hata" data-hata role="alert" hidden></p>
+    <div class="alt"><button class="cikis" id="cikisOnay">ÇIKIŞ YAP</button><button class="geri" id="cikisYeniden">Yeniden çek</button><button class="geri" data-liste>Başka kişi seç</button></div>
   </section>
 
   <section id="bitti" class="orta" role="status" hidden>
@@ -89,7 +105,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var EKRANLAR = ['bekle', 'engel', 'secim', 'kimlik', 'onay', 'cikis', 'bitti'];
+  var EKRANLAR = ['bekle', 'engel', 'secim', 'kimlik', 'onay', 'cikis', 'cikisKimlik', 'cikisElle', 'bitti'];
   var SUNUCU = 'https://script.google.com/macros/s/AKfycbwYlK7Air28l570IrDVDFupwtemcOONyn6yTAqlzKXRjmKJD8OE52GIrxTPR4OHmxvv6w/exec';
   var NOKTA = new URLSearchParams(location.search).get('nokta') || '';
   var oturum = null, secili = null, kisiler = [];
@@ -149,7 +165,7 @@
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
 
-  function kucult(dosya, tamam) {
+  function kucult(dosya, donus, tamam) {
     var url = URL.createObjectURL(dosya), img = new Image();
     img.onload = function () {
       var k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -159,22 +175,27 @@
       URL.revokeObjectURL(url);
       tamam(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
     };
-    img.onerror = function () { URL.revokeObjectURL(url); goster('kimlik'); hata('Fotoğraf açılamadı, tekrar çekin.'); };
+    img.onerror = function () { URL.revokeObjectURL(url); goster(donus); hata('Fotoğraf açılamadı, tekrar çekin.'); };
     img.src = url;
   }
 
-  $('foto').addEventListener('change', function () {
-    var d = this.files[0];
-    this.value = '';
-    if (!d) return;
-    bekle('Kimlik okunuyor', 'Birkaç saniye sürer.');
-    kucult(d, function (b64) {
+  /** Çekilen fotoğrafı küçültüp verir. Hata olursa "donus" ekranına dönülür. */
+  function fotoDinle(id, donus, tamam) {
+    $(id).addEventListener('change', function () {
+      var d = this.files[0];
+      this.value = '';
+      if (!d) return;
+      bekle('Kimlik okunuyor', 'Birkaç saniye sürer.');
+      kucult(d, donus, tamam);
+    });
+  }
+
+  fotoDinle('foto', 'kimlik', function (b64) {
       cagir('kimlikTara', [oturum, b64], function (r) {
         $('adSoyad').value = r.adSoyad; $('kimlikNo').value = r.kimlikNo;
         $('onayBaslik').textContent = r.adSoyad && r.kimlikNo ? 'Bilgiler doğru mu?' : 'Eksik bilgiyi yazın';
         goster('onay');
       }, 'kimlik');
-    });
   });
 
   $('girisOnay').addEventListener('click', function () {
@@ -210,18 +231,34 @@
       b.onclick = function () { secili = k.girisNo; listele(); };
       $('liste').appendChild(b);
     });
-    $('cikisOnay').disabled = !secili;
+    $('cikisSec').disabled = !secili;
   }
   // Aramada gizlenen bir seçim yanlışlıkla onaylanmasın.
   $('ara').addEventListener('input', function () { secili = null; listele(); });
 
+  $('cikisSec').addEventListener('click', function () {
+    var k = kisiler.filter(function (x) { return x.girisNo === secili; })[0];
+    document.querySelectorAll('[data-kisi]').forEach(function (b) { b.textContent = k.ad; });
+    $('cikisNo').value = '';
+    goster('cikisKimlik');
+  });
+
+  fotoDinle('cikisFoto', 'cikisKimlik', function (b64) {
+    cagir('cikisTara', [oturum, secili, b64], function (r) {
+      if (r.okunamadi) return goster('cikisElle');
+      cikisSonuc(r, 'cikisKimlik');
+    }, 'cikisKimlik');
+  });
+
   $('cikisOnay').addEventListener('click', function () {
     bekle('Çıkış kaydediliyor');
-    cagir('cikisYap', [oturum, secili], function (r) {
-      if (!r.ok) { goster('cikis'); return hata(r.mesaj); }
-      bitti('Çıkış yapıldı', r, 'var(--cikis)');
-    }, 'cikis');
+    cagir('cikisElle', [oturum, secili, $('cikisNo').value], function (r) { cikisSonuc(r, 'cikisElle'); }, 'cikisElle');
   });
+
+  function cikisSonuc(r, donus) {
+    if (!r.ok) { goster(donus); return hata(r.mesaj); }
+    bitti('Çıkış yapıldı', r, 'var(--cikis)');
+  }
 
   function bitti(baslik, r, renk) {
     $('bittiBaslik').textContent = baslik;
@@ -233,6 +270,8 @@
   $('btnGiris').onclick = function () { goster('kimlik'); };
   $('btnCikis').onclick = cikisAc;
   $('yenidenCek').onclick = function () { goster('kimlik'); };
+  $('cikisYeniden').onclick = function () { goster('cikisKimlik'); };
+  document.querySelectorAll('[data-liste]').forEach(function (b) { b.onclick = function () { goster('cikis'); }; });
   $('tekrar').onclick = basla;
   document.querySelectorAll('[data-geri]').forEach(function (b) { b.onclick = function () { goster('secim'); }; });
   basla();
